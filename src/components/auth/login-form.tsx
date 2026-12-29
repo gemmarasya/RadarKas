@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { loginAction } from "@/lib/supabase/actions";
 import { GoogleSignInButton } from "@/components/auth/google-signin-button";
@@ -10,7 +10,20 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export function LoginForm() {
+  const [hydrated, setHydrated] = useState(false);
   const [state, action, pending] = useActionState(loginAction, null);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (state?.success) {
+      window.location.assign("/dashboard");
+    }
+  }, [state]);
+
+  const busy = pending || Boolean(state?.success);
 
   return (
     <form action={action} className="space-y-4">
@@ -49,8 +62,8 @@ export function LoginForm() {
         />
       </div>
 
-      <Button type="submit" className="w-full" disabled={pending}>
-        {pending ? "Masuk..." : "Masuk"}
+      <Button type="submit" className="w-full" disabled={!hydrated || busy}>
+        {state?.success ? "Mengalihkan..." : pending ? "Masuk..." : "Masuk"}
       </Button>
 
       <div className="relative flex items-center py-1">

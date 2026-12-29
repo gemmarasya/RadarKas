@@ -93,22 +93,29 @@ export async function loginAction(
     return { success: false, error: "Data tidak valid.", fields };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
-    email: parsed.data.email,
-    password: parsed.data.password,
-  });
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signInWithPassword({
+      email: parsed.data.email,
+      password: parsed.data.password,
+    });
 
-  if (error) {
-    // Pesan umum — jangan bedakan "email tidak ada" vs "password salah"
+    if (error) {
+      // Pesan umum — jangan bedakan "email tidak ada" vs "password salah"
+      return {
+        success: false,
+        error: "Email atau password salah.",
+      };
+    }
+
+    revalidatePath("/", "layout");
+    return { success: true };
+  } catch {
     return {
       success: false,
-      error: "Email atau password salah.",
+      error: "Gagal terhubung ke layanan autentikasi. Coba lagi.",
     };
   }
-
-  revalidatePath("/", "layout");
-  redirect("/dashboard");
 }
 
 // ─── Logout ───────────────────────────────────────────────────────────────────
