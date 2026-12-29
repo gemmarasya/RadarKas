@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { registerAction } from "@/lib/supabase/actions";
+import { GoogleSignInButton } from "@/components/auth/google-signin-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -92,6 +93,14 @@ export function RegisterForm() {
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? "Mendaftarkan..." : "Daftar"}
       </Button>
+
+      <div className="relative flex items-center py-1">
+        <div className="flex-grow border-t border-[#E2DDD3]" />
+        <span className="mx-3 shrink text-xs text-muted-foreground">atau</span>
+        <div className="flex-grow border-t border-[#E2DDD3]" />
+      </div>
+
+      <GoogleSignInButton label="Daftar dengan Google" />
 
       <p className="text-center text-sm text-muted-foreground">
         Sudah punya akun?{" "}

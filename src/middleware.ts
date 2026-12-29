@@ -56,9 +56,10 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
   const isAuthPage = pathname.startsWith("/login") || pathname.startsWith("/register");
+  const isAuthCallback = pathname.startsWith("/auth/callback");
 
   // Halaman (app) butuh login — redirect ke /login jika belum masuk
-  if (!user && !isAuthPage && pathname !== "/") {
+  if (!user && !isAuthPage && !isAuthCallback && pathname !== "/") {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

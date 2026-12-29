@@ -5,25 +5,20 @@
 
 ---
 
-## Status: Tahap 1–7 UI & Backend Selesai ✅ (Siap uji manual dengan `.env.local` & Gemini API key)
+## Status: Tahap 1–6 Lanjutan Selesai ✅ (Desain Jade Green, Katalog Dompet, Statistik, Anggaran & Anomali, Sign in with Google)
 
 ### Checklist per tahap
 
 | Tahap | Deskripsi | Status | Catatan |
 |---|---|---|---|
 | 0 | Dokumentasi (PRD, SRS, DB, Arsitektur, AI Spec) | ✅ Selesai | — |
-| 1 | Fondasi: Next.js, konfigurasi, komponen UI dasar | ✅ Selesai | — |
-| 2 | Auth: register, login, logout, middleware | ✅ Selesai | Fail-closed di production, `(app)/layout.tsx` `force-dynamic`, tes integrasi `auth.test.ts` & `rls.test.ts` lulus di Supabase lokal |
-| 3 UI | Komponen dompet, kartu, form, list | ✅ Selesai | Terhubung ke backend dompet & kategori |
-| 3 Backend | Server actions + queries dompet & kategori | ✅ Selesai | Typed client aktif, UI `/wallets` (buat, edit, arsip) & `/categories` (list, tambah, hapus) tersambung dengan loading/kosong/error + `wallets-categories.test.ts` lulus |
-| 4 UI | Komponen transaksi: kartu, form, list | ✅ Selesai | Terhubung ke backend transaksi, bug `SelectItem value=""` & default tanggal UTC diperbaiki |
-| 4 Backend | Server actions + queries transaksi | ✅ Selesai | Migrasi `0003_atomic_update_and_idempotency.sql` (`update_transaction` atomik + `idempotency_key` T-10) + `validation/queries/actions` + tes `transactions.test.ts` lulus |
-| 5 UI | Dashboard: balance card, grafik, ringkasan | ✅ Selesai | Terhubung ke query nyata zona Asia/Jakarta |
-| 5 Backend | Queries dashboard (summary, trend, kategori) | ✅ Selesai | `src/lib/dashboard/aggregation.ts` + `queries.ts` (T-04 & T-07 lulus) |
-| 6 UI | Chat: bubble, draft card, container | ✅ Selesai | `DraftCard` diperbaiki (matching nama dompet → UUID, dukung transfer, multi-draf terpisah, `createTransactionRecord`) |
-| 6 Backend | API route `/api/ai/chat` + Gemini integration | ✅ Selesai | `gemini-3.5-flash-lite`, `response.text` (properti), function calling, rate limit 50/hari via `ai_logs` tanpa log isi pesan |
-| 7 UI | Scan: upload, preview, item editor | ✅ Selesai | `ScanContainer` tersambung ke `wallets`/`categories` nyata, bug `SelectItem value=""` di `item-editor.tsx` diperbaiki |
-| 7 Backend | API route `/api/ai/receipt` + Gemini Vision | ✅ Selesai | Migrasi `0004_storage_receipts.sql` (bucket privat + RLS), status tetap `draft` sampai konfirmasi berhasil (`confirmReceiptAction`), tes `receipts-storage.test.ts` lulus |
+| 1 | Fondasi & Rapikan Proyek | ✅ Selesai | Git lokal, bersih dari file/dep tak terpakai, Plus Jakarta Sans + tema Jade Green (`#1E6F5C`) |
+| 2 | Auth & Google Sign-In | ✅ Selesai | Email/password + tombol Google (`prompt=select_account`) + `/auth/callback`, trigger 12 kategori bawaan, tes `auth.test.ts` & `rls.test.ts` |
+| 3 | Dompet & E-Wallet | ✅ Selesai | Katalog Tunai/Bank/E-Wallet bisa dicari, nama panggilan opsional, tujuan (`Tabungan`, `Deposito`, `Investasi`, `Harian`), Arsip & Pulihkan |
+| 4 | Transaksi & Statistik | ✅ Selesai | CRUD atomik + idempotency, submenu Statistik (`Pengeluaran`, `Pemasukan`, `Perbandingan`, `Grafik Tahunan`) zona WIB |
+| 5 | Dashboard, Anggaran & Anomali | ✅ Selesai | `category_budgets` + RLS (`0006`), Sisa Saldo Aman, Waspada (80–100%), Boros (>100% / >2x rata-rata 90 hari min 5 tx) |
+| 6 | Chat AI | ✅ Selesai | `gemini-3.5-flash-lite`, `response.text`, function calling, rate limit 50/hari |
+| 7 | Scan Struk + Storage | ✅ Selesai | `receipts` bucket privat + RLS, status tetap `draft` sampai konfirmasi berhasil |
 
 ---
 
