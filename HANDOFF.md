@@ -147,47 +147,51 @@ npm run test:e2e
 
 ## Struktur file yang sudah ada
 
-```
+```text
 src/
 ├── app/
 │   ├── (auth)/login/        ✅ Form login nyata
 │   ├── (auth)/register/     ✅ Form register nyata
-│   ├── (app)/dashboard/     ✅ UI + placeholder data
-│   ├── (app)/wallets/       ✅ UI + placeholder data
-│   ├── (app)/transactions/  ✅ UI + placeholder data
-│   ├── (app)/chat/          ✅ UI siap pakai
-│   ├── (app)/scan/          ✅ UI siap pakai
-│   ├── (app)/categories/    ✅ UI + placeholder data
+│   ├── (app)/dashboard/     ✅ Tersambung ke getDashboardData() (zona WIB)
+│   ├── (app)/wallets/       ✅ Tersambung ke getWallets() + CRUD/arsip
+│   ├── (app)/transactions/  ✅ Tersambung ke getTransactions() + CRUD atomik + filter
+│   ├── (app)/chat/          ✅ Tersambung ke wallets & categories + ChatContainer
+│   ├── (app)/scan/          ✅ Tersambung ke wallets & categories + ScanContainer
+│   ├── (app)/categories/    ✅ Tersambung ke getCategories() + CategoryList
 │   └── api/ai/
-│       ├── chat/            🔲 Belum diimplementasi (501)
-│       └── receipt/         🔲 Belum diimplementasi (501)
+│       ├── chat/            ✅ Route POST /api/ai/chat (Gemini + function calling)
+│       └── receipt/         ✅ Route POST /api/ai/receipt (Gemini Vision + Storage)
 │
 ├── components/
 │   ├── auth/                ✅ register-form, login-form, logout-button
+│   ├── categories/          ✅ category-form, category-list
 │   ├── layout/              ✅ app-header, bottom-nav
-│   ├── ui/                  ✅ button, input, label, card, alert, select,
-│   │                           dialog, badge, skeleton, textarea, separator
+│   ├── ui/                  ✅ alert, badge, button, card, dialog, input, label,
+│   │                           select, separator, skeleton, textarea
 │   ├── wallets/             ✅ wallet-card, wallet-form, wallet-list
 │   ├── transactions/        ✅ transaction-card, transaction-form, transaction-list
 │   ├── dashboard/           ✅ balance-card, summary-cards, spending-chart,
 │   │                           category-chart, recent-transactions
 │   ├── chat/                ✅ chat-message, chat-input, draft-card, chat-container
-│   └── scan/                ✅ image-upload, item-editor, receipt-preview
+│   └── scan/                ✅ image-upload, item-editor, receipt-preview, scan-container
 │
 ├── lib/
-│   ├── supabase/            ✅ client, server (untyped), actions (auth), types (manual)
-│   ├── wallet/              ✅ actions.ts, queries.ts (siap, butuh DB)
-│   ├── category/            ✅ actions.ts, queries.ts (siap, butuh DB)
-│   ├── transaction/         🔲 Belum ada — perlu dibuat
-│   ├── dashboard/           🔲 Belum ada — perlu dibuat
-│   ├── ai/                  ✅ prompts.ts, tools.ts, schemas.ts
+│   ├── supabase/            ✅ client, server (typed <Database>), actions (auth), types (generated)
+│   ├── wallet/              ✅ actions.ts, queries.ts
+│   ├── category/            ✅ actions.ts, queries.ts
+│   ├── transaction/         ✅ validation.ts, queries.ts, actions.ts
+│   ├── dashboard/           ✅ aggregation.ts, queries.ts
+│   ├── ai/                  ✅ config.ts, prompts.ts, tools.ts, schemas.ts,
+│   │                           chat-helpers.ts, receipt-helpers.ts, receipt-actions.ts
 │   └── finance/             ✅ money.ts, date.ts
 │
-├── middleware.ts            ✅ Auth redirect (bypass jika env kosong)
+├── middleware.ts            ✅ Auth redirect (fail-closed di production, bypass hanya dev)
 │
 supabase/migrations/
-├── 0001_init.sql            ✅ Skema utama + RLS + create_transaction
-└── 0002_seed_categories.sql ✅ Trigger 12 kategori bawaan per user baru
+├── 0001_init.sql                          ✅ Skema utama + RLS + create_transaction
+├── 0002_seed_categories.sql               ✅ Trigger 12 kategori bawaan per user baru
+├── 0003_atomic_update_and_idempotency.sql ✅ update_transaction atomik + idempotency_key
+└── 0004_storage_receipts.sql              ✅ Bucket privat receipts + policy RLS Storage
 ```
 
 ---
@@ -199,7 +203,7 @@ supabase/migrations/
 3. Semua input dan output AI **divalidasi dengan Zod**
 4. Output AI **tidak langsung disimpan** — pengguna harus konfirmasi
 5. `GEMINI_API_KEY` hanya di server — jangan beri awalan `NEXT_PUBLIC_`
-6. Transaksi **hanya lewat fungsi DB** `create_transaction`
+6. Transaksi **hanya lewat fungsi DB** `create_transaction` / `update_transaction`
 7. Jangan tulis data transaksi atau isi struk ke log
 8. Setiap halaman harus punya state: **loading**, **kosong**, dan **error**
 9. Build wajib `Exit Code: 0` sebelum commit
@@ -210,13 +214,13 @@ supabase/migrations/
 
 | Teknologi | Versi | Catatan |
 |---|---|---|
-| Next.js | 15.5.x (App Router) | — |
-| TypeScript | strict mode | `noUncheckedIndexedAccess` aktif |
+| Next.js | 15.5.x (App Router) | Lint memakai ESLint CLI (`eslint src tests config --max-warnings 0`) |
+| TypeScript | 5.7+ (strict mode) | `noUncheckedIndexedAccess` aktif |
 | Tailwind | v4 | Konfigurasi di `globals.css` via `@theme` |
-| Supabase | v2.x | Belum pakai typed client — jalankan `npm run db:types` setelah DB aktif |
-| Gemini | `@google/genai` v1.x | Gunakan `Type.OBJECT` bukan `"object"` untuk function calling |
-| Vitest | v2.x | Config di `config/vitest.config.ts` |
-| Playwright | v1.x | Config di `config/playwright.config.ts` |
+| Supabase | `@supabase/supabase-js` 2.121.x + CLI 3.8+ | Typed `<Database>` client aktif dari `npm run db:types` |
+| Gemini | `@google/genai` 1.52.x | Model `gemini-3.5-flash-lite`, `Type.OBJECT`, properti `response.text` |
+| Vitest | 2.1.x | Config di `config/vitest.config.ts` (17 file, 88 tes) |
+| Playwright | 1.x | Config di `config/playwright.config.ts` (desktop + mobile 360 px) |
 
 ---
 
