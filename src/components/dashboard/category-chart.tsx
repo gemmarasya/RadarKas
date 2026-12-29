@@ -9,8 +9,14 @@ interface CategoryData {
 }
 
 const COLORS = [
-  "#1d4ed8", "#0891b2", "#059669", "#d97706",
-  "#dc2626", "#7c3aed", "#db2777", "#65a30d",
+  "#1E6F5C",
+  "#D96B43",
+  "#3B8B77",
+  "#C79B63",
+  "#2F5249",
+  "#E08E6D",
+  "#6B9080",
+  "#8D7B68",
 ];
 
 interface CategoryChartProps {
@@ -20,25 +26,35 @@ interface CategoryChartProps {
 export function CategoryChart({ data }: CategoryChartProps) {
   if (data.length === 0) {
     return (
-      <div className="flex h-32 items-center justify-center rounded-xl border border-dashed">
-        <p className="text-sm text-muted-foreground">Belum ada data kategori.</p>
+      <div className="flex h-56 flex-col items-center justify-center rounded-xl border border-dashed border-[#E2DDD3] px-4 text-center">
+        <p className="text-sm font-medium text-[#1F2D28]">
+          Kategori Pengeluaran
+        </p>
+        <p className="mt-1 text-xs text-[#5C6B65]">
+          Belum ada pengeluaran pada periode ini.
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-2">
-      <p className="text-xs font-medium text-muted-foreground">Komposisi pengeluaran</p>
-      <ResponsiveContainer width="100%" height={180}>
+    <div className="space-y-3">
+      <div>
+        <p className="text-sm font-semibold text-[#1F2D28]">
+          Kategori Pengeluaran
+        </p>
+        <p className="text-xs text-[#5C6B65]">Komposisi belanja bulan ini</p>
+      </div>
+      <ResponsiveContainer width="100%" height={220}>
         <PieChart>
           <Pie
             data={data}
             dataKey="amount"
             nameKey="name"
-            cx="40%"
-            cy="50%"
-            outerRadius={70}
-            innerRadius={40}
+            cx="50%"
+            cy="45%"
+            outerRadius={68}
+            innerRadius={42}
             paddingAngle={2}
           >
             {data.map((_, i) => (
@@ -47,16 +63,18 @@ export function CategoryChart({ data }: CategoryChartProps) {
           </Pie>
           <Tooltip
             formatter={(value: number) => formatRupiah(value)}
-            contentStyle={{ fontSize: 12, borderRadius: 8 }}
+            contentStyle={{
+              fontSize: 12,
+              borderRadius: 12,
+              borderColor: "#E2DDD3",
+            }}
           />
           <Legend
-            layout="vertical"
-            align="right"
-            verticalAlign="middle"
+            verticalAlign="bottom"
             iconType="circle"
             iconSize={8}
             formatter={(value) => (
-              <span style={{ fontSize: 11, color: "#64748b" }}>{value}</span>
+              <span style={{ fontSize: 11, color: "#5C6B65" }}>{value}</span>
             )}
           />
         </PieChart>

@@ -34,6 +34,7 @@ export interface GetTransactionsParams {
   walletId?: string;
   dateFrom?: string; // YYYY-MM-DD (WIB)
   dateTo?: string;   // YYYY-MM-DD (WIB)
+  search?: string;
 }
 
 function normalizeType(value: string): TransactionType {
@@ -53,7 +54,15 @@ function normalizeSource(value: string): TransactionSource {
 export async function getTransactions(
   params: GetTransactionsParams = {}
 ): Promise<TransactionView[]> {
-  const { limit = 20, offset = 0, type, walletId, dateFrom, dateTo } = params;
+  const {
+    limit = 20,
+    offset = 0,
+    type,
+    walletId,
+    dateFrom,
+    dateTo,
+    search,
+  } = params;
   const supabase = await createClient();
 
   let txQuery = supabase
@@ -75,6 +84,9 @@ export async function getTransactions(
   }
   if (dateTo) {
     txQuery = txQuery.lte("occurred_at", endOfDayJakarta(dateTo));
+  }
+  if (search && search.trim().length > 0) {
+    txQuery = txQuery.ilike("merchant", `%${search.trim()}%`);
   }
 
   const [

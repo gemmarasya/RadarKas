@@ -2,7 +2,9 @@ import { describe, it, expect } from "vitest";
 import {
   aggregateCategoryBreakdown,
   aggregateDailyTrend,
+  aggregateWeeklyIncomeExpense,
   getMonthRangeUtc,
+  previousYearMonth,
   summarizeTransactions,
 } from "@/lib/dashboard/aggregation";
 
@@ -76,5 +78,26 @@ describe("dashboard aggregation (WIB / Asia/Jakarta)", () => {
       { name: "Belanja", amount: 45000 },
       { name: "Tanpa kategori", amount: 10000 },
     ]);
+  });
+
+  it("aggregateWeeklyIncomeExpense mengelompokkan per minggu WIB dan mengabaikan transfer", () => {
+    const groups = aggregateWeeklyIncomeExpense(
+      [
+        { type: "income", amount: 5000000, occurred_at: "2026-01-01T02:00:00Z" },
+        { type: "expense", amount: 50000, occurred_at: "2026-01-02T05:00:00Z" },
+        { type: "transfer", amount: 300000, occurred_at: "2026-01-09T05:00:00Z" },
+        { type: "expense", amount: 120000, occurred_at: "2026-01-10T05:00:00Z" },
+      ],
+      2026,
+      1
+    );
+    expect(groups).toHaveLength(5);
+    expect(groups[0]).toEqual({ label: "Mg 1", income: 5000000, expense: 50000 });
+    expect(groups[1]).toEqual({ label: "Mg 2", income: 0, expense: 120000 });
+  });
+
+  it("previousYearMonth menghitung pergantian tahun dengan benar", () => {
+    expect(previousYearMonth(2026, 1)).toEqual({ year: 2025, month: 12 });
+    expect(previousYearMonth(2026, 5)).toEqual({ year: 2026, month: 4 });
   });
 });

@@ -33,10 +33,16 @@ function TransactionsSkeleton() {
   );
 }
 
-async function TransactionsContent({ filterType }: { filterType?: TransactionType }) {
+async function TransactionsContent({
+  filterType,
+  searchQuery,
+}: {
+  filterType?: TransactionType;
+  searchQuery?: string;
+}) {
   try {
     const [transactions, wallets, categories] = await Promise.all([
-      getTransactions({ limit: 50, type: filterType }),
+      getTransactions({ limit: 50, type: filterType, search: searchQuery }),
       getWallets(),
       getCategories(),
     ]);
@@ -53,9 +59,11 @@ async function TransactionsContent({ filterType }: { filterType?: TransactionTyp
         <TransactionList
           transactions={transactions}
           emptyMessage={
-            filterType
-              ? "Belum ada transaksi untuk filter ini."
-              : "Tambah transaksi pertama kamu."
+            searchQuery
+              ? `Tidak ada transaksi yang cocok dengan "${searchQuery}".`
+              : filterType
+                ? "Belum ada transaksi untuk filter ini."
+                : "Tambah transaksi pertama kamu."
           }
           wallets={walletOptions}
           categories={categoryOptions}
@@ -85,14 +93,27 @@ async function TransactionsContent({ filterType }: { filterType?: TransactionTyp
 export default async function TransactionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ type?: string }>;
+  searchParams: Promise<{ type?: string; q?: string }>;
 }) {
   const sp = await searchParams;
   const filterType = parseFilterType(sp.type);
+  const searchQuery = sp.q?.trim() || undefined;
 
   return (
-    <div className="space-y-4 p-4">
-      <h1 className="text-lg font-semibold">Transaksi</h1>
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-xl font-bold tracking-tight text-[#1F2D28]">
+          Transaksi
+        </h1>
+        {searchQuery && (
+          <p className="mt-0.5 text-xs text-[#5C6B65]">
+            Hasil pencarian untuk &quot;{searchQuery}&quot; ·{" "}
+            <Link href="/transactions" className="text-[#1E6F5C] underline">
+              Reset
+            </Link>
+          </p>
+        )}
+      </div>
 
       {/* Filter tab berbasis URL query */}
       <div className="flex gap-1.5 overflow-x-auto pb-1">
@@ -105,8 +126,8 @@ export default async function TransactionsPage({
               className={cn(
                 "shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                 active
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "hover:bg-muted"
+                  ? "border-[#1E6F5C] bg-[#1E6F5C] text-white"
+                  : "border-[#E2DDD3] bg-white text-[#5C6B65] hover:bg-[#EAE2D6]/40"
               )}
             >
               {tab.label}
@@ -115,8 +136,14 @@ export default async function TransactionsPage({
         })}
       </div>
 
-      <Suspense key={filterType ?? "all"} fallback={<TransactionsSkeleton />}>
-        <TransactionsContent filterType={filterType} />
+      <Suspense
+        key={`${filterType ?? "all"}-${searchQuery ?? ""}`}
+        fallback={<TransactionsSkeleton />}
+      >
+        <TransactionsContent
+          filterType={filterType}
+          searchQuery={searchQuery}
+        />
       </Suspense>
     </div>
   );

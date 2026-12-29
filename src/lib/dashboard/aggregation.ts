@@ -22,6 +22,12 @@ export interface DailyTrendItem {
   amount: number;
 }
 
+export interface IncomeExpenseGroupItem {
+  label: string; // "Mg 1", "Mg 2", ...
+  income: number;
+  expense: number;
+}
+
 /** Hitung rentang UTC (ISO string) untuk satu bulan penuh zona Asia/Jakarta. */
 export function getMonthRangeUtc(year: number, month: number): {
   startIso: string;
@@ -37,6 +43,15 @@ export function getMonthRangeUtc(year: number, month: number): {
     startIso: startOfDayJakarta(startDate),
     endIso: endOfDayJakarta(endDate),
   };
+}
+
+/** Tahun dan bulan sebelumnya. */
+export function previousYearMonth(
+  year: number,
+  month: number
+): { year: number; month: number } {
+  if (month <= 1) return { year: year - 1, month: 12 };
+  return { year, month: month - 1 };
 }
 
 /**
@@ -103,4 +118,42 @@ export function aggregateDailyTrend(
     result.push({ day, amount: byDay.get(day) ?? 0 });
   }
   return result;
+}
+
+/**
+ * Kelompokkan pemasukan vs pengeluaran per minggu (Mg 1..Mg 5) dalam zona WIB.
+ * Transfer dikecualikan (T-04).
+ */
+export function aggregateWeeklyIncomeExpense(
+  transactions: DashboardTxInput[],
+  year: number,
+  month: number
+): IncomeExpenseGroupItem[] {
+  const targetPrefix = `${year}-${String(month).padStart(2, "0")}-`;
+  const endDate = endOfMonthStr(year, month);
+  const lastDay = Number(endDate.split("-")[2] ?? "31");
+  const weekCount = Math.ceil(lastDay / 7);
+
+  const weeks: IncomeExpenseGroupItem[] = Array.from(
+    { length: weekCount },
+    (_, idx) => ({
+      label: `Mg ${idx + 1}`,
+      income: 0,
+      expense: 0,
+    })
+  );
+
+  for (const tx of transactions) {
+    if (tx.type !== "income" && tx.type !== "expense") continue;
+    const localDate = toJakartaDate(tx.occurred_at);
+    if (!localDate.startsWith(targetPrefix)) continue;
+    const day = Number(localDate.split("-")[2] ?? "0");
+    const weekIdx = Math.min(Math.floor((day - 1) / 7), weekCount - 1);
+    const bucket = weeks[weekIdx];
+    if (!bucket) continue;
+    if (tx.type === "income") bucket.income += tx.amount;
+    if (tx.type === "expense") bucket.expense += tx.amount;
+  }
+
+  return weeks;
 }

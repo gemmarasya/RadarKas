@@ -4,10 +4,13 @@ import { getTransactions, type TransactionView } from "@/lib/transaction/queries
 import {
   aggregateCategoryBreakdown,
   aggregateDailyTrend,
+  aggregateWeeklyIncomeExpense,
   getMonthRangeUtc,
+  previousYearMonth,
   summarizeTransactions,
   type CategoryBreakdownItem,
   type DailyTrendItem,
+  type IncomeExpenseGroupItem,
 } from "@/lib/dashboard/aggregation";
 
 export interface DashboardData {
@@ -15,8 +18,11 @@ export interface DashboardData {
   walletCount: number;
   income: number;
   expense: number;
+  prevExpense: number;
+  txCount: number;
   categoryBreakdown: CategoryBreakdownItem[];
   dailyTrend: DailyTrendItem[];
+  incomeExpenseGroups: IncomeExpenseGroupItem[];
   recentTransactions: TransactionView[];
 }
 
@@ -106,15 +112,29 @@ export async function getDashboardData(
   year: number,
   month: number
 ): Promise<DashboardData> {
-  const [{ totalBalance, walletCount }, monthTxs, recentTransactions] =
-    await Promise.all([
-      getTotalBalance(),
-      fetchMonthTransactions(year, month),
-      getTransactions({ limit: 5 }),
-    ]);
+  const prev = previousYearMonth(year, month);
+  const { startDate, endDate } = getMonthRangeUtc(year, month);
+
+  const [
+    { totalBalance, walletCount },
+    monthTxs,
+    prevMonthTxs,
+    recentTransactions,
+  ] = await Promise.all([
+    getTotalBalance(),
+    fetchMonthTransactions(year, month),
+    fetchMonthTransactions(prev.year, prev.month),
+    getTransactions({ limit: 8, dateFrom: startDate, dateTo: endDate }),
+  ]);
 
   const { income, expense } = summarizeTransactions(monthTxs);
+  const { expense: prevExpense } = summarizeTransactions(prevMonthTxs);
   const dailyTrend = aggregateDailyTrend(monthTxs, year, month);
+  const incomeExpenseGroups = aggregateWeeklyIncomeExpense(
+    monthTxs,
+    year,
+    month
+  );
 
   const expenseIds = monthTxs
     .filter((t) => t.type === "expense")
@@ -151,8 +171,11 @@ export async function getDashboardData(
     walletCount,
     income,
     expense,
+    prevExpense,
+    txCount: monthTxs.length,
     categoryBreakdown,
     dailyTrend,
+    incomeExpenseGroups,
     recentTransactions,
   };
 }
