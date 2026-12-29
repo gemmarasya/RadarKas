@@ -45,10 +45,16 @@ describe.skipIf(!SERVICE_KEY)("Dompet dan kategori — integrasi DB", () => {
     }
   });
 
-  it("buat, edit, arsipkan dompet dan saldo terbaca dari wallet_balances", async () => {
+  it("buat, edit, arsipkan, pulihkan dompet dengan tujuan dan saldo dari wallet_balances", async () => {
     const { data: created, error: createErr } = await client
       .from("wallets")
-      .insert({ name: "BCA Utama", type: "bank", initial_balance: 100000 })
+      .insert({
+        name: "BCA Utama",
+        type: "bank",
+        institution: "BCA",
+        purpose: "tabungan",
+        initial_balance: 100000,
+      })
       .select("id")
       .single();
     expect(createErr).toBeNull();
@@ -68,10 +74,14 @@ describe.skipIf(!SERVICE_KEY)("Dompet dan kategori — integrasi DB", () => {
       .single();
     expect(Number(bal1?.balance)).toBe(100000);
 
-    // Edit nama dan saldo awal
+    // Edit nama, tujuan, dan saldo awal
     const { error: updateErr } = await client
       .from("wallets")
-      .update({ name: "BCA Tabungan", initial_balance: 250000 })
+      .update({
+        name: "BCA Tabungan",
+        purpose: "deposito",
+        initial_balance: 250000,
+      })
       .eq("id", walletId);
     expect(updateErr).toBeNull();
 
@@ -83,7 +93,7 @@ describe.skipIf(!SERVICE_KEY)("Dompet dan kategori — integrasi DB", () => {
     expect(bal2?.name).toBe("BCA Tabungan");
     expect(Number(bal2?.balance)).toBe(250000);
 
-    // Arsipkan
+    // Arsipkan lalu pulihkan
     const { error: archiveErr } = await client
       .from("wallets")
       .update({ archived: true })
@@ -92,10 +102,24 @@ describe.skipIf(!SERVICE_KEY)("Dompet dan kategori — integrasi DB", () => {
 
     const { data: afterArchive } = await client
       .from("wallets")
-      .select("archived")
+      .select("archived, purpose")
       .eq("id", walletId)
       .single();
     expect(afterArchive?.archived).toBe(true);
+    expect(afterArchive?.purpose).toBe("deposito");
+
+    const { error: restoreErr } = await client
+      .from("wallets")
+      .update({ archived: false })
+      .eq("id", walletId);
+    expect(restoreErr).toBeNull();
+
+    const { data: afterRestore } = await client
+      .from("wallets")
+      .select("archived")
+      .eq("id", walletId)
+      .single();
+    expect(afterRestore?.archived).toBe(false);
   });
 
   it("tambah kategori, tolak duplikat, hapus kategori yang belum dipakai", async () => {

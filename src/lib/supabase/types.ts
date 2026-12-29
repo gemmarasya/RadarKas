@@ -118,14 +118,14 @@ isOneToOne: false
                   ]
                 },"wallets": {
                   Row: {
-                    "archived": boolean,"id": string,"initial_balance": number,"name": string,"type": string,"user_id": string
+                    "archived": boolean,"id": string,"initial_balance": number,"institution": string | null,"name": string,"purpose": string | null,"type": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived"?: boolean,"id"?: string,"initial_balance"?: number,"name": string,"type": string,"user_id"?: string
+                    "archived"?: boolean,"id"?: string,"initial_balance"?: number,"institution"?: string | null,"name": string,"purpose"?: string | null,"type": string,"user_id"?: string
                   }
                   Update: {
-                    "archived"?: boolean,"id"?: string,"initial_balance"?: number,"name"?: string,"type"?: string,"user_id"?: string
+                    "archived"?: boolean,"id"?: string,"initial_balance"?: number,"institution"?: string | null,"name"?: string,"purpose"?: string | null,"type"?: string,"user_id"?: string
                   }
                   Relationships: [
                     

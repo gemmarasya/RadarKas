@@ -9,9 +9,12 @@ import { getWallets } from "@/lib/wallet/queries";
 function WalletsSkeleton() {
   return (
     <div className="space-y-3">
-      {[1, 2, 3].map((i) => (
-        <Skeleton key={i} className="h-[104px] w-full rounded-xl" />
-      ))}
+      <Skeleton className="h-24 w-full rounded-2xl" />
+      <div className="grid gap-3 md:grid-cols-2">
+        {[1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-[112px] w-full rounded-2xl" />
+        ))}
+      </div>
     </div>
   );
 }
@@ -36,9 +39,16 @@ async function WalletsContent() {
 
 export default function WalletsPage() {
   return (
-    <div className="space-y-4 p-4">
+    <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-lg font-semibold">Dompet</h1>
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-[#1F2D28]">
+            Dompet &amp; E-Wallet
+          </h1>
+          <p className="text-xs text-[#5C6B65]">
+            Kelola Tunai, Bank, dan E-Wallet berdasarkan tujuan pencatatan
+          </p>
+        </div>
         <WalletForm />
       </div>
 

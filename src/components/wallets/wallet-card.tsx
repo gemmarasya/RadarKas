@@ -1,72 +1,117 @@
 "use client";
 
 import { useState } from "react";
-import { Archive, Building2, Smartphone, Wallet } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  Building2,
+  Smartphone,
+  Wallet,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/finance/money";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { WalletForm } from "@/components/wallets/wallet-form";
-import { archiveWalletAction } from "@/lib/wallet/actions";
+import {
+  archiveWalletAction,
+  restoreWalletAction,
+} from "@/lib/wallet/actions";
+import {
+  getPurposeLabel,
+  type WalletPurpose,
+  type WalletType,
+} from "@/lib/wallet/catalog";
 
 interface WalletCardProps {
   id: string;
   name: string;
-  type: "bank" | "ewallet" | "cash";
+  type: WalletType;
+  purpose: WalletPurpose | null;
   initial_balance: number;
   balance: number;
   archived?: boolean;
 }
 
 const TYPE_META = {
-  bank:    { label: "Bank",     icon: Building2,  class: "bg-blue-50 text-blue-700 border-blue-200" },
-  ewallet: { label: "E-Wallet", icon: Smartphone, class: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  cash:    { label: "Tunai",    icon: Wallet,     class: "bg-slate-50 text-slate-700 border-slate-200" },
+  bank: {
+    label: "Bank",
+    icon: Building2,
+    class: "bg-[#1E6F5C]/10 text-[#1E6F5C] border-[#1E6F5C]/20",
+  },
+  ewallet: {
+    label: "E-Wallet",
+    icon: Smartphone,
+    class: "bg-[#D96B43]/10 text-[#D96B43] border-[#D96B43]/20",
+  },
+  cash: {
+    label: "Tunai",
+    icon: Wallet,
+    class: "bg-[#EAE2D6] text-[#1F2D28] border-[#E2DDD3]",
+  },
 };
 
 export function WalletCard({
   id,
   name,
   type,
+  purpose,
   initial_balance,
   balance,
   archived = false,
 }: WalletCardProps) {
-  const [archiving, setArchiving] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const meta = TYPE_META[type];
   const Icon = meta.icon;
 
   async function handleArchive() {
-    if (!confirm(`Arsipkan dompet "${name}"?`)) return;
+    if (
+      !confirm(
+        `Arsipkan dompet "${name}"? Dompet akan disembunyikan tanpa menghapus riwayat transaksi.`
+      )
+    ) {
+      return;
+    }
     setError(null);
-    setArchiving(true);
+    setBusy(true);
     try {
       const res = await archiveWalletAction(id);
-      if (!res.success) {
-        setError(res.error);
-      }
+      if (!res.success) setError(res.error);
     } catch {
       setError("Gagal mengarsipkan dompet. Coba lagi.");
     } finally {
-      setArchiving(false);
+      setBusy(false);
+    }
+  }
+
+  async function handleRestore() {
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await restoreWalletAction(id);
+      if (!res.success) setError(res.error);
+    } catch {
+      setError("Gagal memulihkan dompet. Coba lagi.");
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
     <div
       className={cn(
-        "space-y-2 rounded-xl border bg-card p-3.5 shadow-sm transition-opacity",
-        archived && "opacity-60"
+        "space-y-2.5 rounded-2xl border border-[#E2DDD3] bg-white p-4 shadow-sm transition-opacity",
+        archived && "opacity-75"
       )}
     >
       <div className="flex items-center gap-3">
         {/* Ikon */}
         <div
           className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border",
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border",
             meta.class
           )}
         >
@@ -75,23 +120,34 @@ export function WalletCard({
 
         {/* Info */}
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <p className="truncate font-medium">{name}</p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="truncate font-semibold text-[#1F2D28]">{name}</p>
+            {purpose && (
+              <Badge
+                variant="secondary"
+                className="rounded-full bg-[#EAE2D6]/70 text-[10px] font-medium text-[#1F2D28]"
+              >
+                {getPurposeLabel(purpose)}
+              </Badge>
+            )}
             {archived && (
-              <Badge variant="outline" className="shrink-0 text-[10px]">
-                Arsip
+              <Badge
+                variant="outline"
+                className="shrink-0 rounded-full text-[10px]"
+              >
+                Diarsipkan
               </Badge>
             )}
           </div>
-          <p className="text-xs text-muted-foreground">{meta.label}</p>
+          <p className="text-xs text-[#5C6B65]">{meta.label}</p>
         </div>
 
         {/* Saldo */}
         <div className="shrink-0 text-right">
           <p
             className={cn(
-              "font-semibold tabular-nums",
-              balance < 0 ? "text-destructive" : "text-foreground"
+              "font-bold tabular-nums",
+              balance < 0 ? "text-[#C84B31]" : "text-[#1F2D28]"
             )}
           >
             {formatRupiah(balance)}
@@ -100,23 +156,36 @@ export function WalletCard({
       </div>
 
       {/* Aksi */}
-      <div className="flex items-center justify-end gap-1 border-t pt-2">
+      <div className="flex items-center justify-end gap-1 border-t border-[#E2DDD3]/70 pt-2">
         <WalletForm
           mode="edit"
-          defaultValues={{ id, name, type, initial_balance }}
+          defaultValues={{ id, name, type, purpose, initial_balance }}
         />
-        {!archived && (
+        {archived ? (
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-destructive"
+            className="h-7 gap-1 px-2 text-xs text-[#1E6F5C] hover:bg-[#1E6F5C]/10"
+            onClick={handleRestore}
+            disabled={busy}
+            aria-label={`Pulihkan dompet ${name}`}
+          >
+            <ArchiveRestore className="h-3.5 w-3.5" />
+            {busy ? "Memulihkan…" : "Pulihkan"}
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1 px-2 text-xs text-[#5C6B65] hover:text-[#C84B31]"
             onClick={handleArchive}
-            disabled={archiving}
+            disabled={busy}
             aria-label={`Arsipkan dompet ${name}`}
           >
             <Archive className="h-3.5 w-3.5" />
-            {archiving ? "Mengarsipkan…" : "Arsipkan"}
+            {busy ? "Mengarsipkan…" : "Arsipkan"}
           </Button>
         )}
       </div>
