@@ -32,6 +32,26 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"category_budgets": {
+                  Row: {
+                    "category_id": string,"created_at": string,"id": string,"limit_amount": number,"month": number,"user_id": string,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id": string,"created_at"?: string,"id"?: string,"limit_amount": number,"month": number,"user_id"?: string,"year": number
+                  }
+                  Update: {
+                    "category_id"?: string,"created_at"?: string,"id"?: string,"limit_amount"?: number,"month"?: number,"user_id"?: string,"year"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "category_budgets_category_id_user_id_fkey"
+      columns: ["category_id","user_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
                 },"receipts": {
                   Row: {
                     "created_at": string,"extraction": Json | null,"id": string,"status": string,"storage_path": string,"user_id": string

@@ -10,12 +10,11 @@ import { Badge } from "@/components/ui/badge";
 import { formatRupiah } from "@/lib/finance/money";
 import { toJakartaDate } from "@/lib/finance/date";
 import { cn } from "@/lib/utils";
-import type { TransactionView } from "@/lib/transaction/queries";
-
-export type RadarStatus = "Aman" | "Waspada" | "Boros";
+import type { DashboardTransactionRow } from "@/lib/dashboard/queries";
+import type { RadarStatus } from "@/lib/budget/radar";
 
 interface RecentTransactionsProps {
-  transactions: TransactionView[];
+  transactions: DashboardTransactionRow[];
 }
 
 const TYPE_META = {
@@ -58,7 +57,8 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
             Transaksi Periode Ini
           </h2>
           <p className="text-xs text-[#5C6B65]">
-            Status Radar default Aman sebelum Anggaran & Limit diatur
+            Status Radar dihitung otomatis dari limit kategori &amp; rata-rata
+            90 hari
           </p>
         </div>
         <Link
@@ -97,7 +97,7 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                 {transactions.map((tx) => {
                   const meta = TYPE_META[tx.type];
                   const Icon = meta.icon;
-                  const status: RadarStatus = "Aman";
+                  const status: RadarStatus = tx.radarStatus;
                   const categoryLabel =
                     tx.categoryName ??
                     (tx.type === "transfer" ? "Transfer" : "Tanpa kategori");
@@ -168,7 +168,7 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
             {transactions.map((tx) => {
               const meta = TYPE_META[tx.type];
               const Icon = meta.icon;
-              const status: RadarStatus = "Aman";
+              const status: RadarStatus = tx.radarStatus;
               const categoryLabel =
                 tx.categoryName ??
                 (tx.type === "transfer" ? "Transfer" : "Tanpa kategori");

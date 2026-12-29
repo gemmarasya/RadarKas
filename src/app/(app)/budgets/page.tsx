@@ -1,26 +1,90 @@
-import { ShieldAlert } from "lucide-react";
+import { Suspense } from "react";
+import { AlertCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
+import { BudgetManager } from "@/components/budgets/budget-manager";
+import { getBudgetAndRadarOverview } from "@/lib/budget/queries";
+import { getCategories } from "@/lib/category/queries";
+import { currentYearMonth, TZ } from "@/lib/finance/date";
 
-export default function BudgetsPage() {
+function BudgetsSkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 md:grid-cols-3">
+        <Skeleton className="h-28 w-full rounded-2xl" />
+        <Skeleton className="h-28 w-full rounded-2xl" />
+        <Skeleton className="h-28 w-full rounded-2xl" />
+      </div>
+      <Skeleton className="h-44 w-full rounded-2xl" />
+    </div>
+  );
+}
+
+async function BudgetsContent({ year, month }: { year: number; month: number }) {
+  const monthLabel = new Date(
+    Date.UTC(year, month - 1, 15, 12, 0, 0)
+  ).toLocaleString("id-ID", {
+    month: "long",
+    year: "numeric",
+    timeZone: TZ,
+  });
+
+  try {
+    const [overview, categories] = await Promise.all([
+      getBudgetAndRadarOverview(year, month),
+      getCategories(),
+    ]);
+
+    const expenseCategories = categories
+      .filter((c) => c.kind === "expense")
+      .map((c) => ({ id: c.id, name: c.name }));
+
+    return (
+      <BudgetManager
+        overview={overview}
+        expenseCategories={expenseCategories}
+        monthLabel={monthLabel}
+      />
+    );
+  } catch {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription>
+          Gagal memuat data anggaran. Coba muat ulang halaman.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+}
+
+export default async function BudgetsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ year?: string; month?: string }>;
+}) {
+  const sp = await searchParams;
+  const now = currentYearMonth();
+  const y = Number(sp.year);
+  const m = Number(sp.month);
+  const year = Number.isInteger(y) && y >= 2000 && y <= 2100 ? y : now.year;
+  const month = Number.isInteger(m) && m >= 1 && m <= 12 ? m : now.month;
+
   return (
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-bold tracking-tight text-[#1F2D28]">
-          Anggaran & Limit
+          Anggaran &amp; Limit
         </h1>
         <p className="text-xs text-[#5C6B65]">
-          Atur batas pengeluaran bulanan per kategori
+          Tetapkan batas pengeluaran bulanan per kategori untuk menghitung Sisa
+          Saldo Aman
         </p>
       </div>
-      <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[#E2DDD3] bg-white py-14 text-center">
-        <ShieldAlert className="h-8 w-8 text-[#1E6F5C]" />
-        <p className="text-sm font-semibold text-[#1F2D28]">
-          Anggaran & Limit akan hadir di Tahap 5
-        </p>
-        <p className="max-w-sm text-xs text-[#5C6B65]">
-          Limit bulanan per kategori, status Waspada (80–100%), Boros (&gt;100%),
-          dan perhitungan Sisa Saldo Aman.
-        </p>
-      </div>
+
+      <Suspense key={`${year}-${month}`} fallback={<BudgetsSkeleton />}>
+        <BudgetsContent year={year} month={month} />
+      </Suspense>
     </div>
   );
 }

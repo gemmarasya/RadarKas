@@ -3,6 +3,8 @@ import { ShieldCheck, TrendingDown, TrendingUp } from "lucide-react";
 
 interface BalanceCardProps {
   totalBalance: number;
+  safeBalance: number;
+  hasBudgets: boolean;
   walletCount: number;
   expense: number;
   prevExpense: number;
@@ -10,6 +12,8 @@ interface BalanceCardProps {
 
 export function BalanceCard({
   totalBalance,
+  safeBalance,
+  hasBudgets,
   walletCount,
   expense,
   prevExpense,
@@ -36,10 +40,12 @@ export function BalanceCard({
             <p className="text-xs font-medium text-white/85">Sisa Saldo Aman</p>
           </div>
           <p className="mt-2 truncate text-2xl font-bold tabular-nums tracking-tight sm:text-3xl">
-            {formatRupiah(totalBalance)}
+            {formatRupiah(hasBudgets ? safeBalance : totalBalance)}
           </p>
           <p className="mt-1 text-xs text-white/75">
-            {walletCount} dompet aktif · Anggaran belum diatur
+            {hasBudgets
+              ? `${walletCount} dompet aktif · Total saldo ${formatRupiah(totalBalance)}`
+              : `${walletCount} dompet aktif · Anggaran belum diatur`}
           </p>
         </div>
       </div>

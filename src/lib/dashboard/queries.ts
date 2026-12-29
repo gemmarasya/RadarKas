@@ -1,6 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
 import { getWallets } from "@/lib/wallet/queries";
 import { getTransactions, type TransactionView } from "@/lib/transaction/queries";
+import { getBudgetAndRadarOverview } from "@/lib/budget/queries";
+import {
+  evaluateTransactionRadarStatus,
+  type RadarStatus,
+} from "@/lib/budget/radar";
 import {
   aggregateCategoryBreakdown,
   aggregateDailyTrend,
@@ -13,8 +18,20 @@ import {
   type IncomeExpenseGroupItem,
 } from "@/lib/dashboard/aggregation";
 
+export interface DashboardTransactionRow extends TransactionView {
+  radarStatus: RadarStatus;
+}
+
 export interface DashboardData {
   totalBalance: number;
+  safeBalance: number;
+  hasBudgets: boolean;
+  totalBudgetLimit: number;
+  totalBudgetSpent: number;
+  unusedBudgetTotal: number;
+  warningCount: number;
+  borosCount: number;
+  anomalyCount: number;
   walletCount: number;
   income: number;
   expense: number;
@@ -23,7 +40,7 @@ export interface DashboardData {
   categoryBreakdown: CategoryBreakdownItem[];
   dailyTrend: DailyTrendItem[];
   incomeExpenseGroups: IncomeExpenseGroupItem[];
-  recentTransactions: TransactionView[];
+  recentTransactions: DashboardTransactionRow[];
 }
 
 /** Total saldo dari seluruh dompet aktif (`archived = false`). */
@@ -119,12 +136,14 @@ export async function getDashboardData(
     { totalBalance, walletCount },
     monthTxs,
     prevMonthTxs,
-    recentTransactions,
+    recentRaw,
+    radarOverview,
   ] = await Promise.all([
     getTotalBalance(),
     fetchMonthTransactions(year, month),
     fetchMonthTransactions(prev.year, prev.month),
     getTransactions({ limit: 8, dateFrom: startDate, dateTo: endDate }),
+    getBudgetAndRadarOverview(year, month),
   ]);
 
   const { income, expense } = summarizeTransactions(monthTxs);
@@ -166,8 +185,30 @@ export async function getDashboardData(
     );
   }
 
+  const recentTransactions: DashboardTransactionRow[] = recentRaw.map((tx) => {
+    const evalRes = evaluateTransactionRadarStatus({
+      type: tx.type,
+      amount: tx.amount,
+      categoryIds: tx.items.map((it) => it.categoryId),
+      budgetStatusByCategory: radarOverview.budgetStatusByCategory,
+      stats90dByCategory: radarOverview.stats90dByCategory,
+    });
+    return {
+      ...tx,
+      radarStatus: evalRes.status,
+    };
+  });
+
   return {
     totalBalance,
+    safeBalance: radarOverview.safeBalance,
+    hasBudgets: radarOverview.hasBudgets,
+    totalBudgetLimit: radarOverview.totalLimit,
+    totalBudgetSpent: radarOverview.totalSpentOnBudgets,
+    unusedBudgetTotal: radarOverview.unusedBudgetTotal,
+    warningCount: radarOverview.warningCount,
+    borosCount: radarOverview.borosCount,
+    anomalyCount: radarOverview.anomalies.length,
     walletCount,
     income,
     expense,

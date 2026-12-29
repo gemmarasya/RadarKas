@@ -74,6 +74,8 @@ async function DashboardContent({
       <div className="grid gap-4 md:grid-cols-3">
         <BalanceCard
           totalBalance={data.totalBalance}
+          safeBalance={data.safeBalance}
+          hasBudgets={data.hasBudgets}
           walletCount={data.walletCount}
           expense={data.expense}
           prevExpense={data.prevExpense}
@@ -82,8 +84,17 @@ async function DashboardContent({
           income={data.income}
           expense={data.expense}
           monthLabel={monthName}
+          hasBudgets={data.hasBudgets}
+          totalBudgetLimit={data.totalBudgetLimit}
+          totalBudgetSpent={data.totalBudgetSpent}
         />
-        <RadarAlertCard txCount={data.txCount} />
+        <RadarAlertCard
+          txCount={data.txCount}
+          hasBudgets={data.hasBudgets}
+          warningCount={data.warningCount}
+          borosCount={data.borosCount}
+          anomalyCount={data.anomalyCount}
+        />
       </div>
 
       {/* Baris 2: Donut Kategori (35%) + Grouped Bar Pemasukan vs Pengeluaran (65%) */}

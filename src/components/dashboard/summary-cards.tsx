@@ -1,18 +1,31 @@
+import Link from "next/link";
 import { formatRupiah } from "@/lib/finance/money";
+import { cn } from "@/lib/utils";
 import { ArrowDownLeft, ArrowUpRight, ShieldAlert } from "lucide-react";
-
-interface DashboardRow1CardsProps {
-  income: number;
-  expense: number;
-  monthLabel: string;
-  txCount: number;
-}
 
 export function ExpenseSummaryCard({
   income,
   expense,
   monthLabel,
-}: Pick<DashboardRow1CardsProps, "income" | "expense" | "monthLabel">) {
+  hasBudgets,
+  totalBudgetLimit,
+  totalBudgetSpent,
+}: {
+  income: number;
+  expense: number;
+  monthLabel: string;
+  hasBudgets: boolean;
+  totalBudgetLimit: number;
+  totalBudgetSpent: number;
+}) {
+  const pct =
+    hasBudgets && totalBudgetLimit > 0
+      ? Math.round((totalBudgetSpent / totalBudgetLimit) * 100)
+      : 0;
+  const barWidth = Math.min(100, Math.max(0, pct));
+  const barColor =
+    pct > 100 ? "bg-[#C84B31]" : pct >= 80 ? "bg-[#D96B43]" : "bg-[#1E6F5C]";
+
   return (
     <div className="flex flex-col justify-between rounded-2xl border border-[#E2DDD3] bg-white p-5 shadow-sm">
       <div>
@@ -28,14 +41,21 @@ export function ExpenseSummaryCard({
           {formatRupiah(expense)}
         </p>
 
-        {/* Progress anggaran (belum diatur sebelum Tahap 5) */}
+        {/* Progress anggaran */}
         <div className="mt-3 space-y-1.5">
           <div className="flex items-center justify-between text-[11px] text-[#5C6B65]">
             <span>Progress Anggaran</span>
-            <span className="font-medium text-[#5C6B65]">Belum diatur</span>
+            <span className="font-medium tabular-nums text-[#1F2D28]">
+              {hasBudgets
+                ? `${pct}% dari ${formatRupiah(totalBudgetLimit)}`
+                : "Belum diatur"}
+            </span>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAE2D6]">
-            <div className="h-full w-0 rounded-full bg-[#1E6F5C]" />
+            <div
+              className={cn("h-full rounded-full transition-all", barColor)}
+              style={{ width: `${hasBudgets ? barWidth : 0}%` }}
+            />
           </div>
         </div>
       </div>
@@ -53,7 +73,35 @@ export function ExpenseSummaryCard({
   );
 }
 
-export function RadarAlertCard({ txCount }: { txCount: number }) {
+export function RadarAlertCard({
+  txCount,
+  hasBudgets,
+  warningCount,
+  borosCount,
+  anomalyCount,
+}: {
+  txCount: number;
+  hasBudgets: boolean;
+  warningCount: number;
+  borosCount: number;
+  anomalyCount: number;
+}) {
+  let headline = "Aman";
+  let description =
+    "Semua kategori dan transaksi berada dalam batas wajar periode ini.";
+
+  if (!hasBudgets && anomalyCount === 0) {
+    headline = "Belum diatur";
+    description =
+      "Atur limit kategori di menu Anggaran & Limit. Deteksi 2x rata-rata 90 hari aktif otomatis setelah ≥5 transaksi.";
+  } else if (borosCount > 0 || anomalyCount > 0) {
+    headline = `${anomalyCount} Peringatan Boros`;
+    description = `${borosCount} indikator Boros dan ${warningCount} kategori Waspada terdeteksi.`;
+  } else if (warningCount > 0) {
+    headline = `${warningCount} Kategori Waspada`;
+    description = "Pemakaian sudah mencapai 80–100% dari limit bulanan.";
+  }
+
   return (
     <div className="flex flex-col justify-between rounded-2xl border border-[#E2DDD3] bg-white p-5 shadow-sm">
       <div>
@@ -63,18 +111,22 @@ export function RadarAlertCard({ txCount }: { txCount: number }) {
             <ShieldAlert className="h-4 w-4" />
           </span>
         </div>
-        <p className="mt-2 text-lg font-bold text-[#1F2D28]">Belum diatur</p>
+        <p className="mt-2 text-lg font-bold text-[#1F2D28]">{headline}</p>
         <p className="mt-1 text-xs leading-relaxed text-[#5C6B65]">
-          Batas kategori & deteksi anomali akan aktif setelah fitur Anggaran &
-          Limit dibuat.
+          {description}
         </p>
       </div>
 
       <div className="mt-4 flex items-center justify-between border-t border-[#E2DDD3]/70 pt-3 text-xs">
-        <span className="text-[#5C6B65]">Aktivitas periode ini</span>
-        <span className="font-semibold tabular-nums text-[#1F2D28]">
-          {txCount} transaksi
+        <span className="tabular-nums text-[#5C6B65]">
+          {txCount} transaksi periode ini
         </span>
+        <Link
+          href="/anomaly"
+          className="font-semibold text-[#1E6F5C] hover:underline"
+        >
+          Lihat Radar →
+        </Link>
       </div>
     </div>
   );
