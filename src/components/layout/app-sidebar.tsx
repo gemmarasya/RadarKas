@@ -26,7 +26,7 @@ export function AppSidebar({ userEmail }: AppSidebarProps) {
 
       {/* Navigasi */}
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        {SIDEBAR_NAV_ITEMS.map(({ href, label, icon: Icon, soon }) => {
+        {SIDEBAR_NAV_ITEMS.map(({ href, label, icon: Icon, soon, children }) => {
           if (soon) {
             return (
               <div
@@ -47,19 +47,33 @@ export function AppSidebar({ userEmail }: AppSidebarProps) {
 
           const active = pathname === href || pathname.startsWith(href + "/");
           return (
-            <Link
-              key={href}
-              href={href}
-              className={cn(
-                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
-                active
-                  ? "bg-white/18 text-white shadow-sm"
-                  : "text-white/80 hover:bg-white/10 hover:text-white"
+            <div key={href} className="space-y-1">
+              <Link
+                href={href}
+                className={cn(
+                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                  active
+                    ? "bg-white/18 text-white shadow-sm"
+                    : "text-white/80 hover:bg-white/10 hover:text-white"
+                )}
+              >
+                <Icon className="h-4 w-4 shrink-0" strokeWidth={active ? 2.25 : 1.85} />
+                <span className="truncate">{label}</span>
+              </Link>
+              {children && (
+                <div className="ml-7 space-y-0.5 border-l border-white/15 pl-3">
+                  {children.map((sub) => (
+                    <Link
+                      key={sub.href}
+                      href={sub.href}
+                      className="block rounded-lg px-2.5 py-1.5 text-xs text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+                    >
+                      {sub.label}
+                    </Link>
+                  ))}
+                </div>
               )}
-            >
-              <Icon className="h-4 w-4 shrink-0" strokeWidth={active ? 2.25 : 1.85} />
-              <span className="truncate">{label}</span>
-            </Link>
+            </div>
           );
         })}
       </nav>

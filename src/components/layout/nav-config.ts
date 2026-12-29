@@ -13,11 +13,17 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+export interface NavSubItemConfig {
+  href: string;
+  label: string;
+}
+
 export interface NavItemConfig {
   href: string;
   label: string;
   icon: LucideIcon;
   soon?: boolean;
+  children?: NavSubItemConfig[];
 }
 
 export const SIDEBAR_NAV_ITEMS: NavItemConfig[] = [
@@ -27,7 +33,17 @@ export const SIDEBAR_NAV_ITEMS: NavItemConfig[] = [
   { href: "/categories", label: "Kategori", icon: Tag },
   { href: "/chat", label: "Chat AI", icon: MessageCircle },
   { href: "/scan", label: "Scan Struk", icon: ScanLine },
-  { href: "/statistics", label: "Statistik", icon: BarChart3 },
+  {
+    href: "/statistics",
+    label: "Statistik",
+    icon: BarChart3,
+    children: [
+      { href: "/statistics?tab=expense", label: "Pengeluaran" },
+      { href: "/statistics?tab=income", label: "Pemasukan" },
+      { href: "/statistics?tab=compare", label: "Perbandingan" },
+      { href: "/statistics?tab=yearly", label: "Grafik Tahunan" },
+    ],
+  },
   { href: "/anomaly", label: "Deteksi Anomali", icon: Activity },
   { href: "/budgets", label: "Anggaran & Limit", icon: ShieldAlert },
   { href: "#laporan", label: "Laporan", icon: FileBarChart, soon: true },
