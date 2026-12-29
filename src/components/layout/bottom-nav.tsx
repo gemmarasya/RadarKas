@@ -15,6 +15,7 @@ import {
   BOTTOM_NAV_PRIMARY,
   SIDEBAR_NAV_ITEMS,
 } from "@/components/layout/nav-config";
+import { CreatorWatermark } from "@/components/layout/creator-watermark";
 import { logoutAction } from "@/lib/supabase/actions";
 
 interface BottomNavProps {
@@ -145,6 +146,8 @@ export function BottomNav({ userEmail }: BottomNavProps) {
               </button>
             </form>
           </div>
+
+          <CreatorWatermark inverted className="pt-1 text-center" />
         </DialogContent>
       </Dialog>
     </>

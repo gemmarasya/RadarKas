@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { LogOut, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { RadarLogo } from "@/components/layout/radar-logo";
+import { CreatorWatermark } from "@/components/layout/creator-watermark";
 import { SIDEBAR_NAV_ITEMS } from "@/components/layout/nav-config";
 import { logoutAction } from "@/lib/supabase/actions";
 
@@ -79,7 +80,7 @@ export function AppSidebar({ userEmail }: AppSidebarProps) {
       </nav>
 
       {/* Profil & Logout */}
-      <div className="border-t border-white/10 p-3">
+      <div className="space-y-2 border-t border-white/10 p-3">
         <div className="flex items-center gap-2.5 rounded-xl bg-white/10 px-3 py-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/20 text-white">
             <User className="h-4 w-4" />
@@ -101,6 +102,7 @@ export function AppSidebar({ userEmail }: AppSidebarProps) {
             </button>
           </form>
         </div>
+        <CreatorWatermark inverted className="text-center" />
       </div>
     </aside>
   );
