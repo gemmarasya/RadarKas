@@ -1,0 +1,158 @@
+import { createClient } from "@/lib/supabase/server";
+import { getWallets } from "@/lib/wallet/queries";
+import { getTransactions, type TransactionView } from "@/lib/transaction/queries";
+import {
+  aggregateCategoryBreakdown,
+  aggregateDailyTrend,
+  getMonthRangeUtc,
+  summarizeTransactions,
+  type CategoryBreakdownItem,
+  type DailyTrendItem,
+} from "@/lib/dashboard/aggregation";
+
+export interface DashboardData {
+  totalBalance: number;
+  walletCount: number;
+  income: number;
+  expense: number;
+  categoryBreakdown: CategoryBreakdownItem[];
+  dailyTrend: DailyTrendItem[];
+  recentTransactions: TransactionView[];
+}
+
+/** Total saldo dari seluruh dompet aktif (`archived = false`). */
+export async function getTotalBalance(): Promise<{
+  totalBalance: number;
+  walletCount: number;
+}> {
+  const wallets = await getWallets({ includeArchived: false });
+  const totalBalance = wallets.reduce((sum, w) => sum + w.balance, 0);
+  return { totalBalance, walletCount: wallets.length };
+}
+
+/** Ambil transaksi bulan tertentu dalam batas waktu Asia/Jakarta. */
+async function fetchMonthTransactions(year: number, month: number) {
+  const { startIso, endIso } = getMonthRangeUtc(year, month);
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("transactions")
+    .select("id, type, amount, occurred_at")
+    .gte("occurred_at", startIso)
+    .lte("occurred_at", endIso);
+
+  if (error) throw new Error("Gagal memuat transaksi bulan ini.");
+  return (data ?? []).map((t) => ({
+    id: t.id,
+    type: t.type,
+    amount: Number(t.amount),
+    occurred_at: t.occurred_at,
+  }));
+}
+
+/** Ringkasan pemasukan dan pengeluaran bulan ini (transfer dikecualikan). */
+export async function getDashboardSummary(
+  year: number,
+  month: number
+): Promise<{ income: number; expense: number }> {
+  const txs = await fetchMonthTransactions(year, month);
+  return summarizeTransactions(txs);
+}
+
+/** Pengeluaran harian untuk satu bulan (zona Asia/Jakarta). */
+export async function getDailyTrend(
+  year: number,
+  month: number
+): Promise<DailyTrendItem[]> {
+  const txs = await fetchMonthTransactions(year, month);
+  return aggregateDailyTrend(txs, year, month);
+}
+
+/** Komposisi pengeluaran per kategori bulan ini (zona Asia/Jakarta). */
+export async function getCategoryBreakdown(
+  year: number,
+  month: number
+): Promise<CategoryBreakdownItem[]> {
+  const txs = await fetchMonthTransactions(year, month);
+  const expenseIds = txs.filter((t) => t.type === "expense").map((t) => t.id);
+  if (expenseIds.length === 0) return [];
+
+  const supabase = await createClient();
+  const [{ data: items, error: itemsErr }, { data: categories, error: catErr }] =
+    await Promise.all([
+      supabase
+        .from("transaction_items")
+        .select("category_id, line_total")
+        .in("transaction_id", expenseIds),
+      supabase.from("categories").select("id, name"),
+    ]);
+
+  if (itemsErr) throw new Error("Gagal memuat item pengeluaran bulan ini.");
+  if (catErr) throw new Error("Gagal memuat daftar kategori.");
+
+  const catMap = new Map<string, string>();
+  for (const c of categories ?? []) catMap.set(c.id, c.name);
+
+  return aggregateCategoryBreakdown(
+    (items ?? []).map((it) => ({
+      categoryName: it.category_id ? catMap.get(it.category_id) ?? null : null,
+      lineTotal: Number(it.line_total),
+    }))
+  );
+}
+
+/** Muat seluruh data dashboard secara efisien dalam satu panggilan paralel. */
+export async function getDashboardData(
+  year: number,
+  month: number
+): Promise<DashboardData> {
+  const [{ totalBalance, walletCount }, monthTxs, recentTransactions] =
+    await Promise.all([
+      getTotalBalance(),
+      fetchMonthTransactions(year, month),
+      getTransactions({ limit: 5 }),
+    ]);
+
+  const { income, expense } = summarizeTransactions(monthTxs);
+  const dailyTrend = aggregateDailyTrend(monthTxs, year, month);
+
+  const expenseIds = monthTxs
+    .filter((t) => t.type === "expense")
+    .map((t) => t.id);
+
+  let categoryBreakdown: CategoryBreakdownItem[] = [];
+  if (expenseIds.length > 0) {
+    const supabase = await createClient();
+    const [{ data: items, error: itemsErr }, { data: categories, error: catErr }] =
+      await Promise.all([
+        supabase
+          .from("transaction_items")
+          .select("category_id, line_total")
+          .in("transaction_id", expenseIds),
+        supabase.from("categories").select("id, name"),
+      ]);
+
+    if (itemsErr) throw new Error("Gagal memuat item pengeluaran bulan ini.");
+    if (catErr) throw new Error("Gagal memuat daftar kategori.");
+
+    const catMap = new Map<string, string>();
+    for (const c of categories ?? []) catMap.set(c.id, c.name);
+
+    categoryBreakdown = aggregateCategoryBreakdown(
+      (items ?? []).map((it) => ({
+        categoryName: it.category_id ? catMap.get(it.category_id) ?? null : null,
+        lineTotal: Number(it.line_total),
+      }))
+    );
+  }
+
+  return {
+    totalBalance,
+    walletCount,
+    income,
+    expense,
+    categoryBreakdown,
+    dailyTrend,
+    recentTransactions,
+  };
+}
