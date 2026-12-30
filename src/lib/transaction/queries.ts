@@ -99,9 +99,27 @@ export async function getTransactions(
     supabase.from("categories").select("id, name"),
   ]);
 
-  if (txError) throw new Error("Gagal memuat daftar transaksi.");
-  if (walletError) throw new Error("Gagal memuat daftar dompet.");
-  if (categoryError) throw new Error("Gagal memuat daftar kategori.");
+  if (txError) {
+    console.error("[radarKas] getTransactions.transactions:", {
+      code: txError.code,
+      message: txError.message,
+    });
+    throw new Error("Gagal memuat daftar transaksi.");
+  }
+  if (walletError) {
+    console.error("[radarKas] getTransactions.wallets:", {
+      code: walletError.code,
+      message: walletError.message,
+    });
+    throw new Error("Gagal memuat daftar dompet.");
+  }
+  if (categoryError) {
+    console.error("[radarKas] getTransactions.categories:", {
+      code: categoryError.code,
+      message: categoryError.message,
+    });
+    throw new Error("Gagal memuat daftar kategori.");
+  }
 
   const transactions = txRows ?? [];
   if (transactions.length === 0) return [];

@@ -73,9 +73,17 @@ export async function getWallets(options?: {
   ]);
 
   if (walletsError) {
+    console.error("[radarKas] getWallets.wallets:", {
+      code: walletsError.code,
+      message: walletsError.message,
+    });
     throw new Error("Gagal memuat daftar dompet.");
   }
   if (balancesError) {
+    console.error("[radarKas] getWallets.wallet_balances:", {
+      code: balancesError.code,
+      message: balancesError.message,
+    });
     throw new Error("Gagal memuat saldo dompet.");
   }
 

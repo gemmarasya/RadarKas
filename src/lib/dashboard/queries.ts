@@ -64,7 +64,13 @@ async function fetchMonthTransactions(year: number, month: number) {
     .gte("occurred_at", startIso)
     .lte("occurred_at", endIso);
 
-  if (error) throw new Error("Gagal memuat transaksi bulan ini.");
+  if (error) {
+    console.error("[radarKas] dashboard.fetchMonthTransactions:", {
+      code: error.code,
+      message: error.message,
+    });
+    throw new Error("Gagal memuat transaksi bulan ini.");
+  }
   return (data ?? []).map((t) => ({
     id: t.id,
     type: t.type,

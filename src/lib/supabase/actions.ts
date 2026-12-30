@@ -101,10 +101,19 @@ export async function loginAction(
     });
 
     if (error) {
-      // Pesan umum — jangan bedakan "email tidak ada" vs "password salah"
+      const msg = error.message.toLowerCase();
+      if (msg.includes("email not confirmed")) {
+        return {
+          success: false,
+          error:
+            "Email belum dikonfirmasi. Cek kotak masuk atau folder spam email kamu.",
+        };
+      }
+      // Pesan umum — jangan bocorkan apakah email terdaftar atau memakai Google
       return {
         success: false,
-        error: "Email atau password salah.",
+        error:
+          "Email atau password salah. Pastikan kamu masuk dengan metode yang sama seperti saat mendaftar.",
       };
     }
 

@@ -77,9 +77,27 @@ export async function getBudgetAndRadarOverview(
       .lte("occurred_at", end90Iso),
   ]);
 
-  if (budgetErr) throw new Error("Gagal memuat anggaran kategori.");
-  if (monthTxErr) throw new Error("Gagal memuat transaksi bulan ini.");
-  if (tx90Err) throw new Error("Gagal memuat riwayat 90 hari.");
+  if (budgetErr) {
+    console.error("[radarKas] budget.category_budgets:", {
+      code: budgetErr.code,
+      message: budgetErr.message,
+    });
+    throw new Error("Gagal memuat anggaran kategori.");
+  }
+  if (monthTxErr) {
+    console.error("[radarKas] budget.monthTx:", {
+      code: monthTxErr.code,
+      message: monthTxErr.message,
+    });
+    throw new Error("Gagal memuat transaksi bulan ini.");
+  }
+  if (tx90Err) {
+    console.error("[radarKas] budget.tx90:", {
+      code: tx90Err.code,
+      message: tx90Err.message,
+    });
+    throw new Error("Gagal memuat riwayat 90 hari.");
+  }
 
   const totalActiveBalance = wallets.reduce((s, w) => s + w.balance, 0);
   const categoryNameMap = new Map(categories.map((c) => [c.id, c.name]));

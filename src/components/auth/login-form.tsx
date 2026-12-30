@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
-export function LoginForm() {
+export function LoginForm({ initialError }: { initialError?: string }) {
   const [hydrated, setHydrated] = useState(false);
   const [state, action, pending] = useActionState(loginAction, null);
 
@@ -24,13 +24,15 @@ export function LoginForm() {
   }, [state]);
 
   const busy = pending || Boolean(state?.success);
+  const errorMessage =
+    state && !state.success ? state.error : initialError;
 
   return (
     <form action={action} className="space-y-4">
-      {/* Error — sengaja satu pesan umum, tidak bedakan email vs password */}
-      {state && !state.success && (
+      {/* Error — sengaja tidak membocorkan apakah email terdaftar / metode daftar */}
+      {errorMessage && (
         <Alert variant="destructive">
-          <AlertDescription>{state.error}</AlertDescription>
+          <AlertDescription>{errorMessage}</AlertDescription>
         </Alert>
       )}
 

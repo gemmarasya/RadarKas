@@ -117,4 +117,37 @@ describe.skipIf(!SERVICE_KEY)("RLS — isolasi data antar pengguna", () => {
 
     expect(error).not.toBeNull(); // harus ditolak
   });
+
+  it("T-01: B tidak bisa membaca saldo wallet_balances milik A", async () => {
+    const { data, error } = await clientB
+      .from("wallet_balances")
+      .select("id, balance")
+      .eq("id", walletAId);
+
+    expect(error).toBeNull();
+    expect(data).toHaveLength(0);
+  });
+
+  it("anon ditolak mengakses tabel, view wallet_balances, dan fungsi transaksi", async () => {
+    const anonClient = createSupabaseClient<Database>(SUPABASE_URL, ANON_KEY, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+
+    const { error: wErr } = await anonClient.from("wallets").select("id");
+    expect(wErr).not.toBeNull();
+
+    const { error: vErr } = await anonClient.from("wallet_balances").select("id");
+    expect(vErr).not.toBeNull();
+
+    const { error: fnErr } = await anonClient.rpc("create_transaction", {
+      p: {
+        type: "expense",
+        wallet_id: walletAId,
+        amount: 1000,
+        source: "manual",
+        items: [{ name: "Anon", qty: 1, line_total: 1000 }],
+      },
+    });
+    expect(fnErr).not.toBeNull();
+  });
 });

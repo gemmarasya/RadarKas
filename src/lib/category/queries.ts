@@ -17,6 +17,10 @@ export async function getCategories(): Promise<CategoryRow[]> {
     .order("name");
 
   if (error) {
+    console.error("[radarKas] getCategories:", {
+      code: error.code,
+      message: error.message,
+    });
     throw new Error("Gagal memuat daftar kategori.");
   }
 
