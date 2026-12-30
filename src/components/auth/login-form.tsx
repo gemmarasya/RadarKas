@@ -6,6 +6,7 @@ import { loginAction } from "@/lib/supabase/actions";
 import { GoogleSignInButton } from "@/components/auth/google-signin-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
@@ -54,10 +55,9 @@ export function LoginForm({ initialError }: { initialError?: string }) {
         <div className="flex items-center justify-between">
           <Label htmlFor="password">Password</Label>
         </div>
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="current-password"
           placeholder="Password kamu"
           required
@@ -75,6 +75,11 @@ export function LoginForm({ initialError }: { initialError?: string }) {
       </div>
 
       <GoogleSignInButton label="Masuk dengan Google" />
+
+      <p className="text-center text-xs leading-relaxed text-muted-foreground">
+        Pernah masuk dengan Google? Masuk dengan Google, lalu buat password di
+        Pengaturan.
+      </p>
 
       <p className="text-center text-sm text-muted-foreground">
         Belum punya akun?{" "}

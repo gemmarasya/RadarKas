@@ -6,6 +6,7 @@ import { registerAction } from "@/lib/supabase/actions";
 import { GoogleSignInButton } from "@/components/auth/google-signin-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
@@ -47,10 +48,9 @@ export function RegisterForm() {
       {/* Password */}
       <div className="space-y-1.5">
         <Label htmlFor="password">Password</Label>
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="new-password"
           placeholder="Minimal 8 karakter"
           required
@@ -70,10 +70,9 @@ export function RegisterForm() {
       {/* Konfirmasi password */}
       <div className="space-y-1.5">
         <Label htmlFor="confirmPassword">Konfirmasi Password</Label>
-        <Input
+        <PasswordInput
           id="confirmPassword"
           name="confirmPassword"
-          type="password"
           autoComplete="new-password"
           placeholder="Ulangi password"
           required
@@ -101,6 +100,11 @@ export function RegisterForm() {
       </div>
 
       <GoogleSignInButton label="Daftar dengan Google" />
+
+      <p className="text-center text-xs leading-relaxed text-muted-foreground">
+        Pernah masuk dengan Google? Masuk dengan Google, lalu buat password di
+        Pengaturan.
+      </p>
 
       <p className="text-center text-sm text-muted-foreground">
         Sudah punya akun?{" "}

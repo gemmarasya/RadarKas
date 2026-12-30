@@ -47,7 +47,7 @@ export const SIDEBAR_NAV_ITEMS: NavItemConfig[] = [
   { href: "/anomaly", label: "Deteksi Anomali", icon: Activity },
   { href: "/budgets", label: "Anggaran & Limit", icon: ShieldAlert },
   { href: "#laporan", label: "Laporan", icon: FileBarChart, soon: true },
-  { href: "#pengaturan", label: "Pengaturan", icon: Settings, soon: true },
+  { href: "/settings", label: "Pengaturan", icon: Settings },
 ];
 
 export const BOTTOM_NAV_PRIMARY: NavItemConfig[] = [
